@@ -5,10 +5,10 @@ Clickable HTML/CSS/JS copy of every screen, bottom sheet and dialog of the Andro
 the Kotlin / Compose code only (never run on a device). No build step, no dependencies.
 
 ```bash
-python3 -m http.server 5319 --directory prototype
+python3 -m http.server 5318 --directory prototype
 ```
 
-Open <http://localhost:5319>. The 1.6.0 prototype is published at the root of the Pages site; this one lives under
+Open <http://localhost:5318/1.5.12/>. The 1.6.0 prototype is published at the root of the Pages site; this one lives under
 `/1.5.12/`.
 
 ## What's on the page

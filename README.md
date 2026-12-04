@@ -11,6 +11,10 @@ python3 -m http.server 5318 --directory prototype
 ```
 
 Open <http://localhost:5318>. (Also in `.claude/launch.json` as `prototype`.)
+The 1.5.12 prototype is in `prototype/1.5.12/`: <http://localhost:5318/1.5.12/>.
+
+Published on GitHub Pages: <https://doanthai.github.io/shimeji-design/> (repo `doanthai/shimeji-design`, branch
+`main`, root). Deploy with `prototype/tools/deploy.sh` (dry run) then `prototype/tools/deploy.sh --push`.
 
 ## What's on the page
 
