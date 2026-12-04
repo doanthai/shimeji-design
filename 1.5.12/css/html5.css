@@ -1,0 +1,19 @@
+/* app.html: the HTML5 no-ad build. Overrides the prototype shell so the phone canvas is the whole page.
+   js/app.js (H5 fit) sets the phone's zoom and height from the window size. */
+body.h5 {
+  display: grid;
+  place-items: center;
+  grid-template-columns: none;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, #F6EEFF, #E4D8F2);
+  -webkit-tap-highlight-color: transparent;
+}
+body.h5 .device { width: auto; height: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+body.h5 .phone { border-radius: 30px; box-shadow: 0 30px 70px -20px rgba(60, 20, 90, .45), 0 0 0 8px #1d1a22; }
+
+/* Phones and narrow windows: edge to edge; the device draws its own status and navigation bars */
+body.h5.h5-mobile { background: var(--surface-sunken); }
+body.h5.h5-mobile .phone { border-radius: 0; box-shadow: none; --statusbar-h: 0px; --navbar-h: 0px; }
+body.h5.h5-mobile .statusbar, body.h5.h5-mobile .navbar { display: none; }

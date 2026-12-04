@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mooshi 1.5.12 — UI prototype</title>
+  <link rel="icon" href="assets/img/app_icon.webp">
+  <link rel="stylesheet" href="css/colors.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/shell.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/screens.css">
+  <link rel="stylesheet" href="css/drawables.css">
+  <link rel="stylesheet" href="css/android.css">
+  <link rel="stylesheet" href="css/v1512.css">
+</head>
+<body>
+  <!-- Screen map -->
+  <aside class="map">
+    <div class="map-head">
+      <img src="assets/img/app_icon.webp" alt="">
+      <div><b>Mooshi · v1.5.12</b><small>Web UI prototype of the Android app</small></div>
+    </div>
+    <input id="map-search" class="map-search" placeholder="Find a screen, layout or class…">
+    <nav id="map-list" class="map-list"></nav>
+    <div class="map-foot" id="map-count"></div>
+  </aside>
+
+  <!-- Phone -->
+  <main class="stage">
+    <div class="stage-bar">
+      <button class="chipbtn" id="btn-back">‹ Back</button>
+      <button class="chipbtn" id="btn-flow">▶ First-run flow</button>
+      <button class="chipbtn" id="btn-home">⌂ Home</button>
+      <span style="width:8px"></span>
+      <button class="chipbtn" data-toggle="premium">Premium user</button>
+      <button class="chipbtn" data-toggle="ads">Show ads</button>
+      <button class="chipbtn" data-toggle="shimejiOn">Mooshi on screen</button>
+    </div>
+    <div class="crumbs" id="crumbs"></div>
+    <div class="device">
+      <div class="phone" id="phone">
+        <div class="statusbar"><span id="btn-clock">9:41</span><span class="sb-right" id="sb-right"></span></div>
+        <div class="viewport" id="viewport"></div>
+        <div class="navbar"><i></i></div>
+        <div id="overlay"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Spec -->
+  <aside class="spec" id="spec"></aside>
+
+  <script src="js/strings.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/screens/firstrun.js"></script>
+  <script src="js/screens/home.js"></script>
+  <script src="js/screens/character.js"></script>
+  <script src="js/screens/create.js"></script>
+  <script src="js/screens/emoji.js"></script>
+  <script src="js/screens/sheets.js"></script>
+  <script src="js/screens/system.js"></script>
+  <script src="js/screens/features.js"></script>
+</body>
+</html>

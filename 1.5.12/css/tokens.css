@@ -1,0 +1,97 @@
+/*
+ * Design tokens — mirror of app/src/main/res/values/colors.xml + dimens.xml (see Design.md).
+ * Change a value here and every prototype screen follows, the same way the app does.
+ *
+ * Units: the app sizes with sdp/ssp (com.intuit.sdp). On a 360dp-wide phone 1sdp ≈ 1.2dp,
+ * so the phone frame below is 360px wide and --sdp is 1.2px. Write `calc(N * var(--sdp))`
+ * for `@dimen/_Nsdp`, or use the --sN shortcuts.
+ */
+@font-face { font-family: "Kodchasan"; src: url("../assets/fonts/kodchasan_regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Kodchasan"; src: url("../assets/fonts/kodchasan_medium.ttf"); font-weight: 500; }
+@font-face { font-family: "Kodchasan"; src: url("../assets/fonts/kodchasan_semibold.ttf"); font-weight: 600; }
+@font-face { font-family: "Kodchasan"; src: url("../assets/fonts/kodchasan_bold.ttf"); font-weight: 700; }
+/* 1.5.12 res/font additions: Montserrat (Figma screens), Baloo / Nunito / Quicksand / Comfortaa */
+@font-face { font-family: "Montserrat"; src: url("../assets/fonts/montserrat_semibold.ttf"); font-weight: 600; }
+@font-face { font-family: "Montserrat"; src: url("../assets/fonts/montserrat_bold.ttf"); font-weight: 700; }
+@font-face { font-family: "Baloo"; src: url("../assets/fonts/baloo.ttf"); }
+@font-face { font-family: "Nunito"; src: url("../assets/fonts/nunito.ttf"); }
+@font-face { font-family: "Quicksand"; src: url("../assets/fonts/quicksand.ttf"); }
+@font-face { font-family: "Comfortaa"; src: url("../assets/fonts/comfortaa.ttf"); }
+
+:root {
+  /* ---- colors.xml : VISUAL SYSTEM TOKENS ---- */
+  --brand-primary: #EA3342;
+  --brand-soft: #F3E8FF;
+  --surface: #FFFFFF;
+  --surface-sunken: #F7F4FB;
+  --text-primary: #161616;
+  --text-secondary: #6B7280;
+  --stroke-hairline: rgba(28, 27, 27, 0.10); /* #1A1C1B1B */
+  --semantic-error: #D32F2F;
+  --ad-cta: var(--brand-primary);
+  --ad-cta-text: var(--surface);
+
+  /* ---- colors.xml : paywall (activity_iap) ---- */
+  --iap-plan-stroke: #EADCF3;
+  --iap-plan-selected-fill: #FDFAFF;
+  --iap-radio-off: #C9B6DC;
+  --iap-badge: #22A06B;
+  --iap-skeleton: #EFE6F6;
+  --iap-error-stroke: #E3C9CF;
+  --iap-sheet-top: #FFF3F9;
+  --iap-sheet-bottom: #FBE3F0;
+
+  /* ---- hex values still hardcoded in legacy drawables (kept to match the build) ---- */
+  --legacy-setting-group: #EBE8F7;      /* bg_group_setting */
+  --legacy-draw-toolbar: #231A1A;       /* rounded_background_draw */
+  --legacy-category-item: #E2FFBF;      /* bg_category_item */
+  --legacy-category-item-sel: #B854F2;  /* bg_category_item_selected */
+  --legacy-search-stroke: rgba(139, 52, 214, 0.30); /* bg_search #4D8B34D6 */
+  --legacy-tab-switcher: rgba(118, 118, 128, 0.12); /* bg_tab_switcher #1F767680 */
+
+  /* ---- Emoji Battery (Compose, ui/theme/Color.kt "Poke*") ---- */
+  --poke-background: #F7F5FF;
+  --poke-surface-alt: #EFEBFB;
+  --poke-secondary: #38BDF8;
+  --poke-accent-fun: #F472B6;
+  --poke-text: #23202E;
+  --poke-text-secondary: #625C73;
+  --poke-divider: #E7E2F5;
+  --poke-success: #3FBF87;
+  --poke-warning: #F5B740;
+  --poke-danger: #F0576B;
+  --stage-top: #EAE2FB;
+
+  /* ---- dimens.xml : radius ---- */
+  --sdp: 1.2px;
+  --radius-chip: 4px;
+  --radius-card: 12px;
+  --radius-sheet: 16px;
+  --radius-pill: calc(21 * var(--sdp)); /* @dimen/_21sdp : buttons, CTA, Select/Download/Unlock */
+
+  /* ---- spacing scale 4 / 8 / 12 / 16 / 24 (sdp) ---- */
+  --s2: calc(2 * var(--sdp));
+  --s4: calc(4 * var(--sdp));
+  --s6: calc(6 * var(--sdp));
+  --s8: calc(8 * var(--sdp));
+  --s10: calc(10 * var(--sdp));
+  --s12: calc(12 * var(--sdp));
+  --s14: calc(14 * var(--sdp));
+  --s16: calc(16 * var(--sdp));
+  --s20: calc(20 * var(--sdp));
+  --s24: calc(24 * var(--sdp));
+
+  /* ---- typography (Design.md §3) : ssp sizes ---- */
+  --font: "Kodchasan", system-ui, sans-serif;
+  --t-screen-title: 24px;
+  --t-section: calc(16 * var(--sdp));
+  --t-body: calc(14 * var(--sdp));
+  --t-caption: calc(12 * var(--sdp));
+  --t-micro: calc(10 * var(--sdp));
+
+  /* ---- device ---- */
+  --phone-w: 360px;
+  --phone-h: 780px;
+  --statusbar-h: 28px;
+  --navbar-h: 20px;
+}

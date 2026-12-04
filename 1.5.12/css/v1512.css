@@ -1,0 +1,82 @@
+/*
+ * 1.5.12 building blocks shared by the Figma-era screens (Home, Egg, Lucky, Streak, Create, Fusion, Credits…).
+ * Per-screen styles stay inline in the templates (1:1 with the XML); only reusable pieces live here.
+ */
+
+/* res/font families */
+.f-msb { font-family: "Montserrat", var(--font); font-weight: 600; }
+.f-mb { font-family: "Montserrat", var(--font); font-weight: 700; }
+.f-baloo { font-family: "Baloo", var(--font); }
+.f-nunito { font-family: "Nunito", var(--font); }
+.f-quick { font-family: "Quicksand", var(--font); }
+.f-comfortaa { font-family: "Comfortaa", var(--font); }
+/* includeFontPadding="false" */
+.nfp { line-height: 1.12; }
+
+/* absolute-fill ConstraintLayout canvas: children positioned with % from the XML constraints */
+.cl { position: relative; }
+.cl > .abs { position: absolute; }
+.fill { position: absolute; inset: 0; }
+.cover { width: 100%; height: 100%; object-fit: cover; }
+.contain { width: 100%; height: 100%; object-fit: contain; }
+.hidden { display: none !important; }
+.noscroll::-webkit-scrollbar { display: none; }
+.hscroll2 { display: flex; overflow-x: auto; scrollbar-width: none; }
+.hscroll2::-webkit-scrollbar { display: none; }
+.vscroll { overflow-y: auto; scrollbar-width: none; }
+.vscroll::-webkit-scrollbar { display: none; }
+.tap { cursor: pointer; }
+
+/* ---- window (themes.xml) ---- */
+/* Theme.Main: windowBackground = bg_screen (layer-list: christmas_background stretched, insets -2dp so its 1dp border
+   and transparent corners fall outside the screen), transparent light status bar. */
+.d-bg_screen, .phone { background: url(../assets/img/christmas_background.webp) center / calc(100% + 4px) calc(100% + 4px) no-repeat, #FFFFFF; }
+.phone.solid { background: var(--surface-sunken); }
+.phone.edge .statusbar { position: absolute; top: 0; left: 0; right: 0; }
+.phone.edge .viewport { margin-top: 0; }
+.scr.edge-pad { padding-top: var(--statusbar-h); box-sizing: border-box; }
+
+/* ---- drawables written by hand (layer-lists with insets that drawables2css.py skips) ---- */
+/* bg_home_bottom_nav: 4dp home_nav_stroke ring (r 20) around a white r 16 card */
+.d-bg_home_bottom_nav { background: linear-gradient(var(--c-surface), var(--c-surface)) padding-box; border: 4px solid var(--c-home_nav_stroke); border-radius: 20px; }
+/* bg_home_panel: home_panel_top → home_panel_mid, 4dp home_panel_stroke, top radius 32; bottom edge pushed out (-4dp) */
+.d-bg_home_panel { background: linear-gradient(180deg, var(--c-home_panel_top), var(--c-home_panel_mid)); border: 4px solid var(--c-home_panel_stroke); border-bottom: 0; border-radius: 32px 32px 0 0; }
+/* bg_home_grid: home_panel_mid → surface, side strokes only (top/bottom pushed out) */
+.d-bg_home_grid { background: linear-gradient(180deg, var(--c-home_panel_mid), var(--c-surface)); border-left: 4px solid var(--c-home_panel_stroke); border-right: 4px solid var(--c-home_panel_stroke); }
+/* bg_home_collection_panel: home_panel_top → home_panel_bottom, 4dp stroke, top radius 40, bottom pushed out */
+.d-bg_home_collection_panel { background: linear-gradient(180deg, var(--c-home_panel_top), var(--c-home_panel_bottom)); border: 4px solid var(--c-home_panel_stroke); border-bottom: 0; border-radius: 40px 40px 0 0; }
+/* bg_fusion_slot_blue: fusion_slot_empty oval, 2.5dp fusion_slot_blue stroke, fusion_slot_fill oval inset 7dp */
+.d-bg_fusion_slot_blue { border-radius: 50%; background: radial-gradient(closest-side, var(--c-fusion_slot_fill) calc(100% - 0px), transparent 0) center / calc(100% - 14px) calc(100% - 14px) no-repeat, var(--c-fusion_slot_empty); box-shadow: inset 0 0 0 2.5px var(--c-fusion_slot_blue); }
+.scr { background: transparent; }
+
+/* Figma canvas (UI.canvas): wrapper fills the parent, canvas is the largest a:b box inside it */
+.cvw { position: relative; flex: 1; min-height: 0; width: 100%; container-type: size; }
+.cvc { position: absolute; container-type: size; }
+.cvb { container-type: size; box-sizing: border-box; }
+/* --u is computed once on the canvas (canvas width / Figma width) and inherited as a length */
+@property --u { syntax: "<length>"; inherits: true; initial-value: 1px; }
+/* 1.5.12 hides the navigation bar on every activity (BaseActivity.shouldHideNavigationBar = true / immersive) */
+.phone .navbar { display: none; }
+
+/* raw/loading_apply_language (shape Lottie): five dots, 18/280 of the width, pulsing 100→200 % and 100→30 % */
+.lt-dots { display: flex; align-items: center; justify-content: center; gap: calc(8.4 / 280 * 104px); overflow: hidden; }
+.lt-dots i { flex-shrink: 0; width: calc(18 / 280 * 104px); height: calc(18 / 280 * 104px); border-radius: 50%; box-shadow: 0 0 0 .37px #fff; animation: lt-dot 1.667s ease-in-out infinite; }
+@keyframes lt-dot { 0% { transform: scale(1); opacity: 1; } 30% { transform: scale(2); opacity: .3; } 60%, 100% { transform: scale(1); opacity: 1; } }
+
+/* full-window dialogs (Dialog with MATCH_PARENT window: daily streak, egg reward) */
+.layer.dlg:has(.fullscreen) { padding: 0; }
+.layer.dlg:has(.fullscreen) .scrim { background: transparent; }
+.layer.dlg .dialog.bare:has(.fullscreen) { position: absolute; inset: 0; max-height: none; overflow: hidden; animation: fade .2s; }
+.fullscreen { position: absolute; inset: 0; display: flex; flex-direction: column; }
+@keyframes lk-pop { from { transform: scale(.3); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fuse-fill { to { width: 100%; } }
+.d-bg_create_generate.is-disabled { background: rgba(245, 59, 77, 0.447); }
+
+/* hand-written: ic_home_toggle / ic_collection_toggle are drawn inline (home.js toggle()) */
+/* ProgressBar progressBarStyleHorizontal, indeterminate, tinted brand_primary */
+.pb-ind { position: relative; overflow: hidden; background: color-mix(in srgb, var(--brand-primary) 25%, transparent); }
+.pb-ind::before { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; background: var(--brand-primary); animation: pb-ind 1.4s ease-in-out infinite; }
+@keyframes pb-ind { to { left: 100%; } }
+/* .fill above is an absolute overlay; inside flex rows (Compose-era screens, notifications) it is a weight(1f) spacer */
+.row > .fill, .notif > .fill, .eb-live > .fill, .eb-top > .fill { position: static; inset: auto; flex: 1; min-width: 0; }

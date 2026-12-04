@@ -1,0 +1,96 @@
+/*
+ * Building blocks for 1:1 translations of the Android XML layouts.
+ * Sizes in templates use UI.sd(n) = n × --sdp (the app's _Nsdp / _Nssp), or plain px for dp/sp.
+ */
+
+/* res/font: the four Kodchasan files */
+.k-r { font-weight: 400; }
+.k-m { font-weight: 500; }
+.k-sb { font-weight: 600; }
+.k-b { font-weight: 700; }
+
+/* app:tint / android:drawableTint → the vector used as a mask over the tint colour */
+.ic-t { display: inline-block; flex-shrink: 0; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+
+/* ConstraintLayout / LinearLayout helpers */
+.ll-h { display: flex; flex-direction: row; }
+.ll-v { display: flex; flex-direction: column; }
+.cv { align-items: center; }
+.w1 { flex: 1 1 0; min-width: 0; }
+.line1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lines2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lines3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ShimejiLoadingView: assets/loading Lottie (924:375, fit-center) drawn by UI.loading */
+canvas.shimeji-loading { display: block; object-fit: contain; }
+
+/* Stand-in for the vector Lotties (raw/hand_click, raw/animation_click) that the prototype does not play */
+.lottie-hand { position: absolute; display: grid; place-items: center; pointer-events: none; animation: lottie-tap 1s ease-in-out infinite; }
+.lottie-hand::before { content: "👆"; font-size: 0.8em; }
+@keyframes lottie-tap { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-6%, -6%) scale(.88); } }
+
+/* AdMob SDK close drawables (ads-mobile-sdk res/drawable, converted into assets/icons) */
+.admob-close { display: block; background: url(../assets/icons/admob_close_button_black_circle_white_cross.svg) center / contain no-repeat; }
+.admob-close.white { background-image: url(../assets/icons/admob_close_button_white_circle_black_cross.svg); }
+.admob-close-wrap { position: absolute; box-sizing: border-box; cursor: pointer; }
+.admob-close-wrap > .admob-close { position: relative; width: 100%; height: 100%; }
+
+/* Inset layer-lists (not generated): a 2dp ring plus a dot inset by N dp */
+.d-ic_radio_selected, .d-bg_iap_radio_on { position: relative; box-sizing: border-box; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--brand-primary); }
+.d-ic_radio_selected::before, .d-bg_iap_radio_on::before { content: ""; position: absolute; inset: var(--dot-inset); border-radius: 50%; background: var(--brand-primary); }
+.d-ic_radio_selected { --dot-inset: 6px; }   /* drawable/ic_radio_selected.xml */
+.d-bg_iap_radio_on { --dot-inset: 5px; }     /* drawable/bg_iap_radio_on.xml */
+
+/* ProgressBar (progressBarStyleSmall, indeterminateTint) */
+.pb-small { box-sizing: border-box; border-radius: 50%; border: 2.5px solid transparent; border-top-color: var(--pb, var(--brand-primary)); border-right-color: var(--pb, var(--brand-primary)); animation: pb-spin .8s linear infinite; }
+@keyframes pb-spin { to { transform: rotate(360deg); } }
+
+/* NativeAdView placeholders (layout_native_*): icon / media are drawn by the ad SDK */
+.nat { position: relative; box-sizing: border-box; cursor: pointer; }
+.nat-icon { flex-shrink: 0; border-radius: 8px; background: linear-gradient(135deg, #d9c6f0, #f3e8ff); }
+.nat-media { box-sizing: border-box; display: grid; place-items: center; color: var(--text-secondary); font-size: 11px; background: repeating-linear-gradient(45deg, #ece4f5 0 10px, #f6f1fb 10px 20px); }
+.nat-ad { flex-shrink: 0; box-sizing: border-box; padding: 2px 5px; font-size: 10px; font-weight: 700; color: var(--brand-primary); line-height: 1.2; }
+.nat-cta { box-sizing: border-box; display: grid; place-items: center; font-weight: 700; color: #fff; }
+.noads .nat, .noads .nat-slot { display: none !important; }
+
+/* Button shine (IAP continue / bg_button_shine) */
+@keyframes shine-sweep { 0% { transform: translateX(-120%) rotate(18deg) scaleY(2); opacity: 0; } 15% { opacity: .55; } 45% { transform: translateX(520%) rotate(18deg) scaleY(2); opacity: 0; } 100% { transform: translateX(520%) rotate(18deg) scaleY(2); opacity: 0; } }
+
+/* Screens translated 1:1 wrap their root in .and: TextView metrics (no extra leading) */
+.and { line-height: normal; letter-spacing: normal; }
+.and img { display: block; }
+
+/* drawable/rounded_background_dialog_8.xml is a 124×145 vector stretched as a background (selected tile):
+   white rounded rect (r 28 of 124) with a 6dp #E6B854F2 stroke. Approximated as a box. */
+.d-rounded_background_dialog_8 { background: #FFFFFF; border-radius: calc(28 / 124 * 100%) / calc(28 / 145 * 100%); box-shadow: inset 0 0 0 6px rgba(184, 84, 242, 0.902); }
+
+/* SeekBar @style/CustomSeekBar: seekbar_progress_custom (6sdp brand_soft track, brand progress)
+   + seekbar_thumb_custom (35×24sdp white pill, 2sdp brand stroke). --p = progress / max. */
+input.sb { -webkit-appearance: none; appearance: none; display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 10px; background: transparent; height: calc(24 * var(--sdp) + 20px); cursor: pointer; }
+input.sb::-webkit-slider-runnable-track { height: calc(6 * var(--sdp)); border-radius: calc(12 * var(--sdp)); background: linear-gradient(90deg, var(--brand-primary) var(--p, 0%), var(--brand-soft) var(--p, 0%)); }
+input.sb::-webkit-slider-thumb { -webkit-appearance: none; width: calc(35 * var(--sdp)); height: calc(24 * var(--sdp)); margin-top: calc(-9 * var(--sdp)); box-sizing: border-box; border-radius: calc(16 * var(--sdp)); background: #FFFFFF; box-shadow: inset 0 0 0 calc(2 * var(--sdp)) var(--brand-primary); }
+
+/* android.widget.Switch with switch_thumb_tint (surface) / switch_track_tint (brand when checked, else text_secondary) */
+.asw { position: relative; display: inline-block; width: 34px; height: 14px; border-radius: 7px; background: var(--text-secondary); opacity: 1; cursor: pointer; }
+.asw::after { content: ""; position: absolute; top: -3px; left: -3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: left .15s; }
+.asw.on { background: var(--brand-primary); }
+.asw.on::after { left: 17px; }
+
+/* io.github.bitvale:switcher SwitcherX (50×25sdp): pill in switcher_on/off_color, white knob that turns into a ring when off */
+.swx { position: relative; flex-shrink: 0; width: calc(50 * var(--sdp)); height: calc(25 * var(--sdp)); border-radius: calc(12.5 * var(--sdp)); background: var(--brand-soft); cursor: pointer; transition: background .2s; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
+.swx::after { content: ""; position: absolute; top: 50%; left: calc(6 * var(--sdp)); width: calc(14 * var(--sdp)); height: calc(14 * var(--sdp)); margin-top: calc(-7 * var(--sdp)); box-sizing: border-box; border-radius: 50%; border: calc(4 * var(--sdp)) solid #FFFFFF; transition: left .2s, border-width .2s; }
+.swx.on { background: var(--brand-primary); }
+.swx.on::after { left: calc(30 * var(--sdp)); border-width: calc(7 * var(--sdp)); }
+
+/* SeekBar @style/CustomSeekBar2 (draw brush size): seekbar_progress_custom_2 = 4sdp #DDDDDD track, black progress;
+   same thumb as CustomSeekBar; paddingStart/End 12sdp */
+input.sb2 { -webkit-appearance: none; appearance: none; display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 0 calc(12 * var(--sdp)); background: transparent; height: calc(48 * var(--sdp)); cursor: pointer; }
+input.sb2::-webkit-slider-runnable-track { height: calc(4 * var(--sdp)); border-radius: calc(12 * var(--sdp)); background: linear-gradient(90deg, #000000 var(--p, 0%), #DDDDDD var(--p, 0%)); }
+input.sb2::-webkit-slider-thumb { -webkit-appearance: none; width: calc(35 * var(--sdp)); height: calc(24 * var(--sdp)); margin-top: calc(-10 * var(--sdp)); box-sizing: border-box; border-radius: calc(16 * var(--sdp)); background: #FFFFFF; box-shadow: inset 0 0 0 calc(2 * var(--sdp)) var(--brand-primary); }
+
+/* androidx AlertDialog (Theme.AppCompat.Light, no colorAccent set → accent_material_light #009688, Roboto) */
+.alert { width: 312px; box-sizing: border-box; padding: 24px 24px 8px; background: #FFFFFF; border-radius: 2px; box-shadow: 0 11px 15px rgba(0,0,0,.2), 0 24px 38px rgba(0,0,0,.14); font-family: Roboto, system-ui, sans-serif; line-height: normal; }
+.alert-title { font-size: 20px; font-weight: 500; color: rgba(0,0,0,.87); }
+.alert-msg { margin-top: 20px; font-size: 16px; color: rgba(0,0,0,.54); }
+.alert-btns { display: flex; justify-content: flex-end; margin: 16px -16px 0; }
+.alert-btns > * { min-width: 64px; padding: 0 8px; height: 36px; margin: 6px 4px; display: grid; place-items: center; font-size: 14px; font-weight: 500; text-transform: uppercase; color: #009688; cursor: pointer; }

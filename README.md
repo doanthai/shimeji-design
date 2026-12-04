@@ -1,5 +1,7 @@
 # Mooshi 1.6.0 — web UI prototype
 
+> Older version: the **1.5.12** prototype is at [`/1.5.12/`](https://doanthai.github.io/shimeji-design/1.5.12/).
+
 Clickable HTML/CSS/JS copy of every screen, bottom sheet and dialog of the Android app at
 **versionName 1.6.0**, for designing changes and upgrades before touching XML/Compose.
 No build step, no dependencies.
