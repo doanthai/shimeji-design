@@ -1,0 +1,45 @@
+{
+  "sampleRate": 44100,
+  "music": {
+    "hub": {
+      "file": "music_hub.mp3",
+      "loopStart": 0.25,
+      "loopEnd": 50.776327
+    },
+    "game": {
+      "file": "music_game.mp3",
+      "loopStart": 0.25,
+      "loopEnd": 62.185488
+    }
+  },
+  "sfx": [
+    "mark",
+    "pickup",
+    "erase",
+    "found1",
+    "found2",
+    "found3",
+    "found4",
+    "found5",
+    "found6",
+    "found7",
+    "found8",
+    "found9",
+    "found10",
+    "combo1",
+    "combo2",
+    "combo3",
+    "wrong",
+    "rule",
+    "hint",
+    "undo",
+    "tap",
+    "sheet",
+    "win",
+    "lose",
+    "star1",
+    "star2",
+    "star3",
+    "reward"
+  ]
+}

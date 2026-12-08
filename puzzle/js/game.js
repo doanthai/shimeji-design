@@ -7,6 +7,36 @@
   "use strict";
   const H = window.HideSeek;
   const { EMPTY, X, Q } = H;
+  const SND = window.HideSeekSound;
+  // D major pentatonic steps in semitones: a drag of ✕ climbs the scale, cell by cell.
+  const STEP = [0, 2, 4, 7, 9, 12, 14];
+  let lastTick = 0;
+  /** ✕ / erase tick, rate-limited so a fast drag stays soft; k = cells painted so far in this drag. */
+  function tick(kind, k) {
+    const now = performance.now(); if (now - lastTick < 32) return; lastTick = now;
+    SND.play(kind, { rate: Math.pow(2, STEP[Math.min(k || 0, STEP.length - 1)] / 12) });
+  }
+  /** The k-th Shimeji found rings one step higher (found1 … found10). */
+  const foundSound = () => SND.play("found" + Math.max(1, Math.min(10, G.cells.reduce((a, c) => a + (c === Q ? 1 : 0), 0))));
+  // Combo: the 3rd, 4th, 5th… right Shimeji in a row, each within COMBO_WINDOW of the last, no wrong guess or hint between.
+  const COMBO_MIN = 3, COMBO_WINDOW = 10000;
+  function scoreFind(right) {
+    const now = performance.now();
+    G.combo = right && G.combo && now - G.lastFind <= COMBO_WINDOW ? G.combo + 1 : right ? 1 : 0;
+    G.lastFind = now; G.bestCombo = Math.max(G.bestCombo || 0, G.combo);
+    const last = G.cells.reduce((a, c) => a + (c === Q ? 1 : 0), 0) === G.n; // the win jingle covers the last find
+    if (right && G.combo >= COMBO_MIN && !last) {
+      SND.play("combo" + Math.min(3, G.combo - COMBO_MIN + 1), { delay: 0.12 });
+      comboPop(G.combo);
+    }
+    renderDev();
+  }
+  function comboPop(k) {
+    const f = document.getElementById("found"); if (!f) return;
+    f.querySelector(".combo-pop")?.remove();
+    f.insertAdjacentHTML("beforeend", `<b class="combo-pop" aria-live="polite">Combo ×${k}!</b>`);
+    setTimeout(() => f.querySelector(".combo-pop")?.remove(), 1200);
+  }
 
   // ---------- assets & constants ----------
   const SPR = (skin, f) => `../assets/sprites/skins/${skin}/${f || "stand"}.webp`;
@@ -46,6 +76,8 @@
     lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.3 1.5 1.5 2.8 2.5 2.8z"/>',
     check: '<path d="M20 6L9 17l-5-5"/>',
+    sound: '<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
+    note: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   };
   const svg = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
   const STAR_D = "M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z";
@@ -126,7 +158,7 @@
 
   // ---------- hub ----------
   function renderHub() {
-    G = null;
+    G = null; SND.music("hub");
     const d = today(), plan = DAILY_PLAN[new Date(d + "T12:00:00").getDay()];
     const done = P.daily[d];
     const skin = dailySkin(d);
@@ -179,7 +211,7 @@
 
   // ---------- world map ----------
   function renderWorld(wi) {
-    G = null;
+    G = null; SND.music("hub");
     const w = DATA.worlds[wi];
     if (!worldUnlocked(wi)) { toast(`Finish ${DATA.worlds[wi - 1].name} first`); return go("#hub"); }
     const nextIdx = w.levels.findIndex((l) => !P.stars[l.id]);
@@ -258,6 +290,7 @@
   // ---------- game screen ----------
   function renderGame() {
     const { n } = G;
+    SND.music("game");
     const d = DIFF[G.level.diff] || DIFF[3];
     screen.parentElement.style.cssText = tv(G.mode === "adventure" ? THEME[G.wi] : G.mode === "daily" ? DAILY_THEME : THEME[(G.level.seed || 0) % THEME.length]);
     screen.innerHTML = `
@@ -371,9 +404,11 @@
       if (!drag.moved) {
         drag.moved = true;
         drag.mode = drag.from === X ? "erase" : "mark";
+        drag.k = 1;
+        SND.play("pickup"); lastTick = performance.now(); // the start cell is covered by the pick-up sound
         paint(drag.start, drag.mode);
       }
-      drag.seen.add(i); paint(i, drag.mode); updateBoard();
+      drag.seen.add(i); if (paint(i, drag.mode)) tick(drag.mode, drag.k++); updateBoard();
     });
     const end = () => {
       if (!drag) return;
@@ -384,17 +419,19 @@
     board.addEventListener("pointerup", end);
     board.addEventListener("pointercancel", end);
   }
+  /** Returns true when the cell changed (so the drag ticks only on real changes). */
   function paint(i, mode) {
-    if (mode === "mark" && G.cells[i] === EMPTY) G.cells[i] = X;
-    else if (mode === "erase" && G.cells[i] === X && !G.bad.has(i)) G.cells[i] = EMPTY;
+    if (mode === "mark" && G.cells[i] === EMPTY) { G.cells[i] = X; return true; }
+    if (mode === "erase" && G.cells[i] === X && !G.bad.has(i)) { G.cells[i] = EMPTY; return true; }
+    return false;
   }
   function tap(i) {
     const s = G.cells[i], snap = G.cells.slice();
-    if (s === EMPTY) G.cells[i] = X;
+    if (s === EMPTY) { G.cells[i] = X; tick("mark"); }
     else if (s === X) {
-      if (G.bad.has(i)) return toast("No Shimeji here, you already checked!");
+      if (G.bad.has(i)) { SND.play("rule"); return toast("No Shimeji here, you already checked!"); }
       return placeShimeji(i, snap);
-    } else G.cells[i] = EMPTY;
+    } else { G.cells[i] = EMPTY; tick("erase"); }
     G.undo.push(snap); changed();
   }
   function brokenRule(i) {
@@ -416,6 +453,7 @@
     const rule = brokenRule(i);
     if (G.mode !== "daily" && !G.relaxed && !G.solSet.has(i)) {
       G.lives--; G.mistakes++; G.bad.add(i);
+      SND.play("wrong"); G.combo = 0;
       const el = document.querySelector(`.cell[data-i="${i}"]`);
       if (el) { el.classList.add("wrong"); }
       if (rule) flashRule(rule); else toast("No Shimeji hiding here!");
@@ -426,7 +464,8 @@
       return;
     }
     G.cells[i] = Q; G.lastPop = i;
-    if (rule) flashRule(rule);
+    if (rule) { flashRule(rule); SND.play("rule"); } else foundSound();
+    scoreFind(!rule && G.solSet.has(i));
     G.undo.push(snap); changed();
   }
   function changed() {
@@ -452,6 +491,7 @@
     if (!h) return toast("Nothing to hint: check your marks");
     if (!free) { P.hints--; G.hintsUsed++; save(); }
     G.hint = h; updateBoard(); renderDev();
+    SND.play("hint");
   }
   function computeHint() {
     const { cells, solSet, ctx, n } = G;
@@ -502,6 +542,8 @@
     for (const i of h.clear || []) G.cells[i] = EMPTY;
     for (const i of h.mark || []) if (G.cells[i] === EMPTY) G.cells[i] = X;
     for (const i of h.place || []) { G.cells[i] = Q; G.lastPop = i; }
+    if ((h.place || []).length) foundSound(); else if ((h.mark || []).length) tick("mark"); else tick("erase");
+    G.combo = 0; // help breaks the streak
     G.undo.push(snap); changed();
   }
 
@@ -514,6 +556,7 @@
   }
   function win() {
     G.done = true; G.hint = null; updateBoard();
+    SND.duck(0.15, 3.2); SND.play("win", { delay: 0.25 });
     const board = document.getElementById("board");
     board.classList.add("win");
     board.insertAdjacentHTML("beforeend", `<div class="pow" aria-hidden="true">${BURST}<span>FOUND 'EM!</span></div>`);
@@ -557,9 +600,12 @@
         ${hasNext ? `<button class="btn btn-brand block" data-act="next">Next level</button>` : ""}
         <button class="btn btn-soft block" data-act="${G.mode === "adventure" ? "map" : "hub"}">${G.mode === "adventure" ? "World map" : "Done"}</button>
       </div>`, { locked: true });
+    for (let k = 0; k < (res.stars || 0); k++) SND.play("star" + (k + 1), { delay: 0.35 + k * 0.28 });
+    if (res.energy || res.skin) SND.play("reward", { delay: 0.45 + (res.stars || 0) * 0.28 });
   }
   function showLose() {
     const sk = G.skin;
+    SND.duck(0.2, 2.5); SND.play("lose");
     sheet(`
       <div class="lose-art">${BURST}<img src="${SPR(sk, FULL.includes(sk) ? "dizzy" : "stand")}" alt=""></div>
       <h2 class="ink">Out of fish!</h2>
@@ -595,13 +641,26 @@
         <span><b>Color patterns</b><small>Adds a pattern to each color, for color-blind players</small></span>
         <span class="toggle${P.patterns ? " on" : ""}"></span>
       </button>
+      ${soundToggle("sfx", "sound", "Sound effects", "Taps, found chimes, win jingle")}
+      ${soundToggle("music", "note", "Music", "Calm space music while you play")}
       <div class="actions"><button class="btn btn-brand block" data-act="close">Let's find them</button></div>`);
+    SND.play("sheet");
+  }
+  function soundToggle(key, icon, title, sub) {
+    const on = SND.settings[key];
+    return `<button class="assist" data-act="snd-${key}" role="switch" aria-checked="${on}">
+        <span class="snd-ic">${svg(icon)}</span>
+        <span><b>${title}</b><small>${sub}</small></span>
+        <span class="toggle${on ? " on" : ""}"></span>
+      </button>`;
   }
 
   // ---------- actions ----------
+  const UI_TAP = new Set(["exit", "hub", "daily", "world", "level", "close", "leave", "map", "next", "autox", "patterns", "snd-sfx", "snd-music", "hint-close"]);
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const a = b.dataset.act;
+    if (UI_TAP.has(a)) SND.play("tap");
     switch (a) {
       case "exit": return toast("Back to Mooshi Home");
       case "hub": return go("#hub");
@@ -622,10 +681,12 @@
       }
       case "undo":
         if (!G.undo.length || G.done) return;
+        SND.play("undo");
         G.cells = G.undo.pop(); return changed();
       case "restart":
+        SND.play("undo", { rate: 0.8 });
         closeLayer();
-        Object.assign(G, { cells: new Uint8Array(G.n * G.n), bad: new Set(), lives: LIVES, mistakes: 0, hintsUsed: 0, undo: [], elapsed: 0, done: false, hint: null });
+        Object.assign(G, { cells: new Uint8Array(G.n * G.n), bad: new Set(), lives: LIVES, mistakes: 0, hintsUsed: 0, undo: [], elapsed: 0, done: false, hint: null, combo: 0, bestCombo: 0 });
         return renderGame();
       case "hint": return onHint();
       case "hint-close": G.hint = null; return updateBoard();
@@ -638,6 +699,13 @@
         b.querySelector(".toggle").classList.toggle("on", P.patterns);
         b.querySelector(".sw").classList.toggle("patterns", P.patterns);
         return;
+      }
+      case "snd-sfx": case "snd-music": {
+        const key = a.slice(4), on = !SND.settings[key];
+        key === "sfx" ? SND.setSfx(on) : SND.setMusic(on);
+        b.setAttribute("aria-checked", on); b.querySelector(".toggle").classList.toggle("on", on);
+        if (on && key === "sfx") SND.play("tap");
+        return renderDev();
       }
       case "revive-ad": return fakeAd("Watch to get 3 fish", revive);
       case "revive-energy": P.energy -= REVIVE_ENERGY; save(); return revive();
@@ -661,6 +729,7 @@
         <tr><td>Mode</td><td>${G.mode}${G.relaxed ? " (relaxed)" : ""}</td></tr>
         <tr><td>Fish / mistakes</td><td>${G.mode === "daily" || G.relaxed ? "—" : G.lives} / ${G.mistakes}${G.revived ? ` · revived ${G.revived}×` : ""}</td></tr>
         <tr><td>Hints used</td><td>${G.hintsUsed}</td></tr>
+        <tr><td>Combo / best</td><td>${G.combo || 0} / ${G.bestCombo || 0}</td></tr>
       </table>
       <div style="margin-top:6px">${techs}</div>
       <div class="row" style="margin-top:8px">
@@ -682,6 +751,12 @@
       <h3>Daily puzzle</h3>
       <div class="row"><input type="date" id="dailyD" value="${today()}"><button data-dev="daily">Play date</button></div>
       <p>Mon 7×7 easy → Sun 10×10 expert. Seeded by date, so every player gets the same board.</p>
+      <h3>Sound</h3>
+      <div class="row"><label class="vol">SFX <input type="range" id="sfxVol" min="0" max="1" step="0.05" value="${SND.settings.sfxVol}"></label>
+        <label class="vol">Music <input type="range" id="musicVol" min="0" max="1" step="0.05" value="${SND.settings.musicVol}"></label></div>
+      <div class="row">${["hub", "game"].map((m) => `<button data-dev="m-${m}">♪ ${m}</button>`).join("")}<button data-dev="m-off">♪ off</button></div>
+      <div class="row sndboard">${["tap", "pickup", "mark", "erase", "found1", "found5", "found10", "combo1", "combo2", "combo3", "wrong", "rule", "hint", "undo", "sheet", "reward", "star3", "win", "lose"].map((k) => `<button data-dev="s-${k}">${k}</button>`).join("")}</div>
+      <p>All audio is synthesized by <code>tools/make-audio.js</code> (no samples, no licenses). Tap anything once to unlock sound.</p>
       <h3>Progress</h3>
       <div class="row">
         <button data-dev="unlock">${P.unlockAll ? "Lock" : "Unlock"} all levels</button>
@@ -701,6 +776,8 @@
   dev.addEventListener("click", (e) => {
     const b = e.target.closest("[data-dev]"); if (!b) return;
     const a = b.dataset.dev;
+    if (a.startsWith("s-")) return SND.play(a.slice(2));
+    if (a.startsWith("m-")) return SND.music(a === "m-off" ? null : a.slice(2));
     if (a === "sol") { G.showSol = !G.showSol; updateBoard(); renderDev(); }
     if (a === "hint") onHint(true);
     if (a === "step") { const h = computeHint(); if (h) { G.hint = h; applyHint(); } }
@@ -725,6 +802,11 @@
     if (a === "hints") { P.hints += 3; save(); G ? updateBoard() : null; toast("+3 hints"); }
     if (a === "energy") { P.energy += 100; save(); if (!G) route(); toast("+100 energy"); }
     if (a === "reset") { localStorage.removeItem(KEY); P = load(); go("#hub"); }
+  });
+
+  dev.addEventListener("input", (e) => {
+    if (e.target.id === "sfxVol") SND.setSfxVol(e.target.value);
+    if (e.target.id === "musicVol") SND.setMusicVol(e.target.value);
   });
 
   // ---------- boot ----------

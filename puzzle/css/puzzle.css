@@ -351,3 +351,13 @@ svg.i { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: rou
 .dev button:hover { background: #EFE2FD; }
 .dev code { font-size: 11px; background: #F7F1FE; padding: 1px 4px; border-radius: 4px; }
 .dev .tech { display: inline-block; margin: 0 4px 4px 0; padding: 2px 7px; border-radius: 8px; background: #F3E8FF; font-size: 11px; }
+
+/* sound toggles (How to play sheet) + designer sound board */
+.assist + .assist { margin-top: 8px; }
+.snd-ic { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 14px; background: var(--yellow); border: 2px solid var(--ink); box-shadow: var(--pop-sm); }
+.snd-ic .i { width: 22px; height: 22px; }
+.dev .vol { display: flex; align-items: center; gap: 6px; font-weight: 600; color: #4C1787; }
+.dev .vol input { width: 92px; padding: 0; accent-color: #8B34D6; }
+.dev .sndboard button { padding: 4px 8px; font-size: 11px; }
+.combo-pop { position: absolute; right: -6px; top: -13px; z-index: 2; padding: 1px 9px; border-radius: 10px; background: var(--hot, #FF5FA2); color: #fff; border: 2px solid var(--ink); box-shadow: 1.5px 2px 0 var(--ink); font-size: 12px; font-weight: 800; transform: rotate(5deg); animation: comboPop 1.2s var(--ease, ease) forwards; pointer-events: none; }
+@keyframes comboPop { 0% { transform: rotate(5deg) scale(.3); opacity: 0; } 15% { transform: rotate(5deg) scale(1.15); opacity: 1; } 25% { transform: rotate(5deg) scale(1); } 80% { opacity: 1; } 100% { transform: rotate(5deg) translateY(-8px); opacity: 0; } }
