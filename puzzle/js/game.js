@@ -568,13 +568,15 @@
     if (mode === "erase" && G.cells[i] === X && !G.bad.has(i)) { G.cells[i] = EMPTY; return true; }
     return false;
   }
+  // Tap 1: ✕. Tap 2: search the cell, once. A Shimeji found stays (it can't be taken out and found again for another
+  // combo), a wrong guess leaves a locked red ✕. Only plain ✕ go on and off (drag over them to clear).
   function tap(i) {
     const s = G.cells[i], snap = G.cells.slice();
     if (s === EMPTY) { G.cells[i] = X; G.marked.add(i); tick("mark"); }
     else if (s === X) {
       if (G.bad.has(i)) { SND.play("rule"); return toast("No Shimeji here, you already checked!"); }
       return placeShimeji(i, snap);
-    } else { G.cells[i] = EMPTY; tick("erase"); }
+    } else return; // Q: already found
     G.undo.push(snap); changed();
   }
   function brokenRule(i) {
@@ -606,15 +608,18 @@
       setTimeout(changed, 450);
       return;
     }
-    if (G.mode !== "daily" && !G.relaxed && !G.solSet.has(i)) {
-      G.lives--; G.mistakes++; G.bad.add(i);
+    if (!G.solSet.has(i)) {
+      // a wrong guess becomes a locked red ✕ (Daily and relaxed boards: no life lost)
+      const relaxed = G.mode === "daily" || G.relaxed;
+      if (!relaxed) G.lives--;
+      G.mistakes++; G.bad.add(i);
       SND.play("wrong"); buzz("wrong"); G.combo = 0;
       const el = document.querySelector(`.cell[data-i="${i}"]`);
       if (el) { el.classList.add("wrong"); }
       if (rule) flashRule(rule); else toast("No Shimeji hiding here!");
-      renderLives(G.lives);
+      if (!relaxed) renderLives(G.lives);
       setTimeout(updateBoard, 450);
-      if (G.lives <= 0) setTimeout(showLose, 700);
+      if (!relaxed && G.lives <= 0) setTimeout(showLose, 700);
       renderDev();
       return;
     }
