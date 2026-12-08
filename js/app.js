@@ -222,7 +222,9 @@
         (groups[d.group] = groups[d.group] || []).push(d);
       });
       const kindLabel = { sheet: "sheet", dialog: "dialog" };
-      document.getElementById("map-list").innerHTML = Object.entries(groups).map(([g, items]) => `
+      // the new-feature group (Home + banners, Settings + banner style) goes first so it is seen without scrolling
+      const entries = Object.entries(groups).sort(([a], [b]) => (b.startsWith("New") ? 1 : 0) - (a.startsWith("New") ? 1 : 0));
+      document.getElementById("map-list").innerHTML = entries.map(([g, items]) => `
         <div class="map-group">${UI.esc(g)}</div>
         ${items.map((d) => `<button class="map-item ${d.id === active ? "active" : ""}" data-map="${d.id}">
           ${UI.esc(d.title)}${kindLabel[d.kind] ? `<span class="kind">${kindLabel[d.kind]}</span>` : ""}</button>`).join("")}
@@ -349,6 +351,7 @@
     if ($("btn-back")) $("btn-back").onclick = () => App.back();
     if ($("btn-flow")) $("btn-flow").onclick = () => { App.reset(); App.syncToggles(); App.go("splash", {}, { reset: true }); };
     if ($("btn-home")) $("btn-home").onclick = () => App.go("home", {}, { reset: true });
+    if ($("btn-v2")) $("btn-v2").onclick = () => App.openFromMap("v2-home");
     $("btn-clock").textContent = new Date().toTimeString().slice(0, 5);
 
     const fit = H5 ? () => {

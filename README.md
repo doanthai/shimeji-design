@@ -167,3 +167,10 @@ Real ad creatives (native layouts are drawn with placeholder media), Play Billin
 (the pet walks inside the phone only), server data (thumbnails, emoji artwork, IAP video), and the vector Lotties
 (`hand_click`, `happy_dog`, `ic_overlay_app` are stand-ins; the image-based loading Lottie does play).
 Dead code in 1.6.0 is kept but marked in its notes: `ActivityNativeFullScreen`, `SuccessDialog`, `PremiumGateDialog`.
+
+## Hide & Seek mini-game: `puzzle/`
+
+<http://localhost:5318/puzzle/> is a playable prototype of the Shimeji logic puzzle (find N hidden Shimeji: one
+per row, column and color, none touching). It is a standalone page with its own designer panel. Spec:
+[`docs/HIDE_AND_SEEK_GDD.md`](../docs/HIDE_AND_SEEK_GDD.md). Puzzle logic is in `puzzle/js/engine.js` (shared with
+Node). Regenerate the 100 Adventure levels with `node prototype/puzzle/tools/gen-levels.js`.

@@ -17,6 +17,8 @@ SITE_URL="https://doanthai.github.io/shimeji-design/"
 if [ ! -d "$SITE_DIR/.git" ]; then
   gh repo clone "$SITE_REPO" "$SITE_DIR"
 fi
+# Finder's .DS_Store files never go to the site.
+grep -qx '.DS_Store' "$SITE_DIR/.git/info/exclude" 2>/dev/null || echo '.DS_Store' >> "$SITE_DIR/.git/info/exclude"
 if [ -n "$(git -C "$SITE_DIR" status --porcelain)" ]; then
   echo "Pages checkout $SITE_DIR has uncommitted changes; commit or discard them first." >&2
   exit 1
