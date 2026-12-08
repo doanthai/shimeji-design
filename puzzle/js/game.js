@@ -12,8 +12,22 @@
   const SPR = (skin, f) => `../assets/sprites/skins/${skin}/${f || "stand"}.webp`;
   const V2 = (name) => `../assets/v2/${name}.webp`;
   const FULL = ["mooshi", "cat", "corgi", "fold", "fox", "husky", "pom", "raccoon", "tabby"];
-  const NAMES = { mooshi: "Mooshi", cat: "Neko", corgi: "Corgi", fold: "Foldy", fox: "Kitsune", husky: "Husky", pom: "Pom", raccoon: "Rocky", tabby: "Tabby" };
+  const STAND_ONLY = ["ball", "bee", "berry", "bunny", "dino", "noel", "sailor", "tet", "wizard"];
+  const ALL_SKINS = FULL.concat(STAND_ONLY);
+  const NAMES = { mooshi: "Mooshi", cat: "Neko", corgi: "Corgi", fold: "Foldy", fox: "Kitsune", husky: "Husky", pom: "Pom", raccoon: "Rocky", tabby: "Tabby",
+    ball: "Bouncy", bee: "Buzz", berry: "Berry", bunny: "Bun", dino: "Dino", noel: "Noel", sailor: "Sailor", tet: "Tet", wizard: "Wizzy" };
+  /** One different Shimeji per color region, fixed per level. The level's star (world skin) is always one of them. */
+  function regionSkins(n, star, rand) {
+    const pool = H.shuffle(ALL_SKINS.filter((k) => k !== star), rand).slice(0, n - 1);
+    pool.splice((rand() * n) | 0, 0, star);
+    return pool;
+  }
   const C = window.HideSeekColors, PALETTE = C.PALETTE;
+  // Comic pop themes: the [dark, light] pairs of the Home banners (css/v2.css .v2-bn.*), one per world
+  const THEME = [["#12A475", "#7FEBC4"], ["#DE3F88", "#FF9CC8"], ["#EE8400", "#FFD25C"], ["#5865F2", "#A9B0FF"], ["#1C86E0", "#7FD8FF"], ["#6A1FB0", "#C79BFF"]];
+  const DAILY_THEME = ["#8B3BE0", "#C79BFF"];
+  const tv = (t) => `--c1:${t[0]};--c2:${t[1]}`;
+  const BURST = '<span class="burst" aria-hidden="true"></span>';
   const DIFF = { 1: ["Easy", "d1"], 2: ["Easy", "d1"], 3: ["Medium", "d2"], 4: ["Hard", "d3"], 5: ["Expert", "d4"] };
   const TECH_NAME = { attack: "Clear around", single: "Last free cell", confine: "Locked in a line", block: "Would block", pigeon: "Group lock", trial: "What if…" };
   const TECH_LEVEL = { 1: "L1 basic", 2: "L2 confinement", 3: "L3 blocking", 4: "L4 group lock", 5: "L5 what-if" };
@@ -37,7 +51,7 @@
   const STAR_D = "M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z";
   const star = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="${on ? "star-on" : "star-off"}" d="${STAR_D}"/></svg>`;
   const stars3 = (k) => star(k >= 1) + star(k >= 2) + star(k >= 3);
-  const FISH = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 12c4-7 13-9 19-4l6-5v18l-6-5c-6 5-15 3-19-4z" fill="#FF9B3D" stroke="#C9600E" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 8c1.5 2 1.5 6 0 8" fill="none" stroke="#C9600E" stroke-width="1.3" stroke-linecap="round"/><circle cx="8.5" cy="10.5" r="1.6" fill="#3A1A05"/></svg>';
+  const FISH = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 12c4-7 13-9 19-4l6-5v18l-6-5c-6 5-15 3-19-4z" fill="#FF9B3D" stroke="#1E1433" stroke-width="2" stroke-linejoin="round"/><path d="M14 8c1.5 2 1.5 6 0 8" fill="none" stroke="#1E1433" stroke-width="1.6" stroke-linecap="round"/><circle cx="8.5" cy="10.5" r="1.7" fill="#1E1433"/><circle cx="7" cy="8" r="1.2" fill="#fff" opacity=".8"/></svg>';
 
   // ---------- progress ----------
   const KEY = "hideseek.v1";
@@ -118,6 +132,7 @@
     const skin = dailySkin(d);
     const total = sum(DATA.worlds.map((w) => w.levels.length));
     const cleared = Object.keys(P.stars).filter((k) => !k.startsWith("daily")).length;
+    screen.parentElement.style.cssText = tv(DAILY_THEME);
     screen.innerHTML = `
       <div class="top">
         <button class="icon-btn" data-act="exit" aria-label="Back to Mooshi">${svg("back")}</button>
@@ -125,13 +140,14 @@
         <span class="pill" title="Energy"><img src="${V2("ic_energy_bolt")}" alt="">${P.energy}</span>
       </div>
       <div class="scroll">
-        <section class="daily">
+        <section class="daily comic-card">
+          <span class="halftone"></span>${BURST}
           <img class="peek" src="${SPR(skin)}" alt="">
           <div class="kicker">Daily puzzle · ${prettyDate(d)}</div>
-          <h2>${done ? "Solved!" : "Today's hideout"}</h2>
+          <h2 class="ink">${done ? "Solved!" : "Today's hideout"}</h2>
           <p>${plan[0]}×${plan[0]} · ${DIFF[plan[2]][0]} · no fish lost, take your time</p>
           <div class="row">
-            <button class="btn btn-white" data-act="daily">${done ? `${svg("check")} ${fmt(done.time)}` : "Play"}</button>
+            <button class="btn btn-brand" data-act="daily">${done ? `${svg("check")} ${fmt(done.time)}` : "Play"}</button>
             <span class="streak">${svg("flame")} ${streakNow()} day${streakNow() === 1 ? "" : "s"}</span>
           </div>
         </section>
@@ -140,9 +156,10 @@
           const doneN = w.levels.filter((l) => P.stars[l.id]).length;
           const open = worldUnlocked(wi);
           const st = sum(w.levels.map((l) => P.stars[l.id] || 0));
-          return `<button class="world${open ? "" : " locked"}" data-act="world" data-w="${wi}">
-            <span class="art" style="background:${PALETTE[(wi * 2 + 5) % PALETTE.length][1]}55"><img src="${SPR(w.skin)}" alt=""></span>
-            <span class="meta"><b>${w.name}</b>
+          return `<button class="world comic-card${open ? "" : " locked"}" data-act="world" data-w="${wi}" style="${tv(THEME[wi])}">
+            <span class="halftone"></span>
+            <span class="art">${BURST}<img src="${SPR(w.skin)}" alt=""></span>
+            <span class="meta"><b class="ink">${w.name}</b>
               <small>${open ? `${w.n}×${w.n} · ${doneN}/${w.levels.length} · ★ ${st}/${w.levels.length * 3}` : `Finish ${DATA.worlds[wi - 1].name} to open`}</small>
               <span class="bar"><i style="width:${(doneN / w.levels.length) * 100}%"></i></span></span>
             <span class="chev">${svg(open ? "chev" : "lock")}</span>
@@ -167,6 +184,7 @@
     if (!worldUnlocked(wi)) { toast(`Finish ${DATA.worlds[wi - 1].name} first`); return go("#hub"); }
     const nextIdx = w.levels.findIndex((l) => !P.stars[l.id]);
     const adopted = P.skins.includes(w.skin);
+    screen.parentElement.style.cssText = tv(THEME[wi]);
     screen.innerHTML = `
       <div class="top">
         <button class="icon-btn" data-act="hub" aria-label="Back">${svg("back")}</button>
@@ -174,9 +192,10 @@
         <span class="pill"><img src="${V2("ic_energy_bolt")}" alt="">${P.energy}</span>
       </div>
       <div class="scroll">
-        <div class="adopt">
-          <img class="${adopted ? "" : "hidden"}" src="${SPR(w.skin)}" alt="">
-          <div><b>${adopted ? `${NAMES[w.skin]} joined you!` : `Adopt ${NAMES[w.skin] || w.skin}`}</b>
+        <div class="adopt comic-card">
+          <span class="halftone"></span>
+          <span class="art">${BURST}<img class="${adopted ? "" : "hidden"}" src="${SPR(w.skin)}" alt=""></span>
+          <div><b class="ink">${adopted ? `${NAMES[w.skin]} joined you!` : `Adopt ${NAMES[w.skin] || w.skin}`}</b>
           ${adopted ? "Find them on your screen in Mooshi." : `Clear all ${w.levels.length} levels to bring ${NAMES[w.skin]} home. +${w.reward} energy per first clear.`}</div>
         </div>
         <div class="levels">
@@ -215,8 +234,9 @@
     const lv = cfg.level, n = lv.n, reg = H.decodeRegions(lv.regions);
     const rand = H.rng(H.hashStr(lv.id || lv.regions));
     const { colors } = C.assign(n, reg, rand); // neighbours get the most different colors (incl. color-blind sim)
+    const skins = regionSkins(n, cfg.skin, H.rng(H.hashStr((lv.id || lv.regions) + ":skins"))); // skins[region]
     G = Object.assign({}, cfg, {
-      n, reg, colors, ctx: H.makeCtx(n, reg),
+      n, reg, colors, skins, ctx: H.makeCtx(n, reg), foundSeen: new Set(),
       solSet: new Set(lv.solution.map((c, r) => r * n + c)),
       cells: new Uint8Array(n * n), bad: new Set(), lives: LIVES, mistakes: 0, hintsUsed: 0,
       undo: [], elapsed: 0, done: false, paused: false, hint: null, showSol: false, lastPop: -1, revived: 0,
@@ -239,16 +259,17 @@
   function renderGame() {
     const { n } = G;
     const d = DIFF[G.level.diff] || DIFF[3];
+    screen.parentElement.style.cssText = tv(G.mode === "adventure" ? THEME[G.wi] : G.mode === "daily" ? DAILY_THEME : THEME[(G.level.seed || 0) % THEME.length]);
     screen.innerHTML = `
       <div class="top game-top">
         <button class="icon-btn" data-act="leave" aria-label="Back">${svg("back")}</button>
-        <h1>${G.title}<span class="chip ${d[1]}">${d[0]}</span><small>${G.sub} · ${n}×${n}</small></h1>
+        <h1>${G.title}<small><span class="chip ${d[1]}">${d[0]}</span>${G.mode === "daily" ? G.sub + " · " : ""}${n}×${n} · <span class="timer" aria-label="Time">${fmt(G.elapsed)}</span></small></h1>
         <button class="icon-btn" data-act="howto" aria-label="How to play">${svg("help")}</button>
-        <span class="pill timer" aria-label="Time">${fmt(G.elapsed)}</span>
+        ${G.mode === "daily" || G.relaxed ? `<span class="relaxed" title="No fish lost">Relaxed</span>` : `<span class="lives" id="lives" aria-label="Fish left"></span>`}
       </div>
       <div class="status">
-        <span class="found"><img src="${SPR(G.skin)}" alt=""><span id="found">0/${n}</span></span>
-        ${G.mode === "daily" || G.relaxed ? `<span class="relaxed">Relaxed · no fish lost</span>` : `<span class="lives" id="lives" aria-label="Fish left"></span>`}
+        <span class="found" id="found" role="list" aria-label="Shimeji to find"><b class="found-n" id="foundN" aria-live="polite">0/${n}</b>${G.skins.map((k, g) =>
+          `<i role="listitem" data-g="${g}" style="--rc:${G.colors[g].hex}" title="${NAMES[k]} · ${G.colors[g].name}"><img src="${SPR(k)}" alt="${NAMES[k]}, ${G.colors[g].name}"></i>`).join("")}</span>
       </div>
       <div class="rules">
         <div class="rule" data-rule="line">1 per row &amp; column</div>
@@ -258,7 +279,7 @@
       <div class="board-wrap"><div class="board${P.patterns ? " patterns" : ""}" id="board">
         <div class="grid" style="grid-template-columns:repeat(${n},1fr);grid-template-rows:repeat(${n},1fr);--gap:${n >= 9 ? 2 : 3}px">
           ${Array.from({ length: n * n }, (_, i) => { const col = G.colors[G.reg[i]];
-            return `<div class="cell" data-i="${i}" data-pat="${col.idx % 7}" style="background-color:${col.hex}" role="button" aria-label="Row ${((i / n) | 0) + 1}, column ${(i % n) + 1}, ${col.name}"></div>`; }).join("")}
+            return `<div class="cell" data-i="${i}" data-pat="${col.idx % 7}" style="background-color:${col.hex};--rc:${col.hex}" role="button" aria-label="Row ${((i / n) | 0) + 1}, column ${(i % n) + 1}, ${col.name}"></div>`; }).join("")}
         </div>
       </div></div>
       <div id="hintBox"></div>
@@ -297,18 +318,27 @@
     cells.forEach((el, i) => {
       const s = G.cells[i];
       let html = "";
-      if (s === Q) html = `<img class="shi${i === G.lastPop ? " pop" : ""}" src="${SPR(G.skin)}" alt="Shimeji">`;
-      else if (gq.has(i)) html = `<img class="shi ghost" src="${SPR(G.skin)}" alt="">`;
+      const sk = G.skins[G.reg[i]];
+      if (s === Q) html = `<img class="shi${i === G.lastPop ? " pop" : ""}" src="${SPR(sk)}" alt="${NAMES[sk]}">`;
+      else if (gq.has(i)) html = `<img class="shi ghost" src="${SPR(sk)}" alt="">`;
       else if (s === X) html = `<i class="x${G.bad.has(i) ? " bad" : ""}"></i>`;
       else if (gx.has(i)) html = `<i class="ghost-x"></i>`;
-      else if (G.showSol && G.solSet.has(i)) html = `<img class="shi sol" src="${SPR(G.skin)}" alt="">`;
+      else if (G.showSol && G.solSet.has(i)) html = `<img class="shi sol" src="${SPR(sk)}" alt="">`;
       else if (auto[i]) html = `<i class="dot"></i>`;
       if (el._h !== html) { el.innerHTML = html; el._h = html; }
       el.className = "cell" + (conflict.has(i) ? " conflict" : "") + (hl.has(i) ? " hl" : h && h.dim ? " dim" : "");
     });
     G.lastPop = -1;
-    const q = G.cells.reduce((a, s) => a + (s === Q ? 1 : 0), 0);
-    const f = document.getElementById("found"); if (f) f.textContent = `${q}/${G.n}`;
+    // found strip: a region's Shimeji shows once a Shimeji stands in that color
+    const found = new Set();
+    G.cells.forEach((s, i) => { if (s === Q) found.add(G.reg[i]); });
+    document.querySelectorAll("#found i").forEach((el) => {
+      const g = +el.dataset.g, on = found.has(g);
+      el.classList.toggle("on", on);
+      if (on && !G.foundSeen.has(g)) { el.classList.remove("got"); void el.offsetWidth; el.classList.add("got"); }
+    });
+    G.foundSeen = found;
+    const fn = document.getElementById("foundN"); if (fn) { fn.textContent = `${found.size}/${G.n}`; fn.classList.toggle("all", found.size === G.n); }
     const b = document.getElementById("hintBadge");
     if (b) { b.textContent = P.hints > 0 ? P.hints : "AD"; b.className = "badge" + (P.hints > 0 ? "" : " ad"); }
     const a = document.getElementById("autoBtn"); if (a) a.classList.toggle("on", P.autoX);
@@ -462,7 +492,7 @@
     const box = document.getElementById("hintBox"); if (!box) return;
     const h = G && G.hint;
     if (!h) { box.innerHTML = ""; return; }
-    box.innerHTML = `<div class="hint" role="status"><h4>${svg("bulb")} ${h.title}</h4><p>${h.msg}</p>
+    box.innerHTML = `<div class="hint" role="status"><img class="hint-face" src="${SPR(G.skins[G.reg[(h.place && h.place[0]) ?? h.hl[0]]])}" alt=""><h4>${h.title}</h4><p>${h.msg}</p>
       <div class="row"><button class="btn btn-soft" data-act="hint-close">Got it</button><button class="btn btn-brand" data-act="hint-apply">Do it for me</button></div></div>`;
   }
   function applyHint() {
@@ -484,7 +514,9 @@
   }
   function win() {
     G.done = true; G.hint = null; updateBoard();
-    document.getElementById("board").classList.add("win");
+    const board = document.getElementById("board");
+    board.classList.add("win");
+    board.insertAdjacentHTML("beforeend", `<div class="pow" aria-hidden="true">${BURST}<span>FOUND 'EM!</span></div>`);
     confetti();
     const res = { time: G.elapsed, mistakes: G.mistakes, hints: G.hintsUsed };
     if (G.mode === "adventure") {
@@ -508,12 +540,13 @@
     setTimeout(() => showWin(res), 1300);
   }
   function showWin(res) {
-    const sk = G.skin;
-    const parade = [sk, "mooshi", sk].map((s, k) => `<img src="${SPR(s, FULL.includes(s) ? (k === 1 ? "sit" : "w1") : "stand")}" alt="">`).join("");
+    const others = G.skins.filter((k) => k !== G.skin);
+    const parade = [others[0], G.skin, others[1]].map((s, k) => `<img src="${SPR(s, FULL.includes(s) ? (k === 1 ? "sit" : "w1") : "stand")}" alt="">`).join("");
     const hasNext = G.mode === "adventure" && (G.li + 1 < DATA.worlds[G.wi].levels.length || DATA.worlds[G.wi + 1]);
     sheet(`
-      <div class="win-art">${parade}</div>
-      <h2>You found all ${G.n}!</h2>
+      <div class="win-art">${BURST}${parade}</div>
+      <h2 class="ink">You found all ${G.n}!</h2>
+      <div class="found-all">${G.skins.map((k, g) => `<i style="--rc:${G.colors[g].hex}"><img src="${SPR(k)}" alt="${NAMES[k]}"></i>`).join("")}</div>
       <p class="sub">${G.mode === "daily" ? `Daily puzzle · ${prettyDate(G.date)}` : `${G.sub} · ${G.title}`}</p>
       ${res.stars ? `<div class="big-stars">${stars3(res.stars)}</div>` : ""}
       <div class="stats"><div><b>${fmt(res.time)}</b>Time</div><div><b>${res.mistakes}</b>Fish lost</div><div><b>${res.hints}</b>Hints</div></div>
@@ -528,11 +561,11 @@
   function showLose() {
     const sk = G.skin;
     sheet(`
-      <div class="lose-art"><img src="${SPR(sk, FULL.includes(sk) ? "dizzy" : "stand")}" alt=""></div>
-      <h2>Out of fish!</h2>
+      <div class="lose-art">${BURST}<img src="${SPR(sk, FULL.includes(sk) ? "dizzy" : "stand")}" alt=""></div>
+      <h2 class="ink">Out of fish!</h2>
       <p class="sub">The Shimeji are hungry. Feed them and keep looking. Your marks stay on the board.</p>
       <div class="actions">
-        <button class="btn btn-gold block" data-act="revive-ad">Watch ad · +3 fish</button>
+        <button class="btn btn-brand block" data-act="revive-ad">Watch ad · +3 fish</button>
         <button class="btn btn-soft block" data-act="revive-energy" ${P.energy < REVIVE_ENERGY ? "disabled" : ""}><img src="${V2("ic_energy_bolt")}" alt="" style="width:20px"> ${REVIVE_ENERGY} energy · +3 fish</button>
         <button class="btn block" data-act="restart">Restart level</button>
       </div>`, { locked: true });
@@ -542,7 +575,7 @@
   function miniBoard(colors, items) {
     return `<div class="mini" style="grid-template-columns:repeat(4,1fr)">${colors.map((c, i) => {
       const it = items[i];
-      return `<i class="${it ? it[1] || "" : ""}" data-pat="${c % 7}" style="background-color:${PALETTE[c][1]}">${it ? (it[0] === "q" ? `<img src="${SPR("mooshi")}" alt="">` : `<span class="x"></span>`) : ""}</i>`;
+      return `<i class="${it ? it[1] || "" : ""}" data-pat="${c % 7}" style="background-color:${PALETTE[c][1]};--rc:${PALETTE[c][1]}">${it ? (it[0] === "q" ? `<img src="${SPR(ALL_SKINS[(c * 5) % ALL_SKINS.length])}" alt="">` : `<span class="x"></span>`) : ""}</i>`;
     }).join("")}</div>`;
   }
   function showHowto() {
@@ -551,7 +584,7 @@
     const R3 = miniBoard([1, 1, 3, 3, 1, 1, 3, 3, 3, 3, 6, 6, 3, 3, 6, 6], { 5: ["q", "bad"], 10: ["q", "bad"] });
     const R4 = miniBoard([7, 7, 7, 2, 7, 7, 2, 2, 4, 4, 4, 2, 4, 4, 2, 2], { 0: ["x"], 1: ["x"], 2: ["x"], 3: ["q", "ok"], 6: ["x"], 7: ["x"] });
     sheet(`
-      <h2>How to play</h2>
+      <h2 class="ink">How to play</h2>
       <p class="sub">${G ? G.n : "Every"} Shimeji are hiding on the board. Find them all!</p>
       <div class="rule-card">${R1}<div><b>1 per row &amp; column</b><span>Each row and each column hides exactly one Shimeji.</span></div></div>
       <div class="rule-card">${R2}<div><b>1 per color</b><span>Each color area hides exactly one Shimeji too.</span></div></div>
@@ -682,7 +715,7 @@
       const t0 = performance.now();
       const g = H.generate(n, { minLevel: l, maxLevel: l });
       const ms = Math.round(performance.now() - t0);
-      newGame({ mode: "custom", relaxed, level: { id: "gen-" + g.seed, n, regions: g.regions, solution: g.solution, diff: g.level, steps: g.steps, techs: g.techs },
+      newGame({ mode: "custom", relaxed, level: { id: "gen-" + g.seed, n, regions: g.regions, solution: g.solution, diff: g.level, steps: g.steps, techs: g.techs, seed: g.seed },
         skin: FULL[g.seed % FULL.length], title: "Custom", sub: `seed ${g.seed}` });
       if (location.hash !== "#custom") history.replaceState(null, "", "#custom");
       toast(`Generated in ${ms} ms${g.level !== l ? ` (closest: ${TECH_LEVEL[g.level]})` : ""}`);
