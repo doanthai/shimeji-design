@@ -39,24 +39,50 @@
   }
 
   // ---------- encoding ----------
-  // regions are stored row by row as letters: "AABBC..." (A = region 0). n ≤ 12.
+  // regions are stored row by row as letters: "AABBC..." (A = region 0). n ≤ 12 (the palette has 12 colors).
   function encodeRegions(reg) { return Array.from(reg, (g) => String.fromCharCode(65 + g)).join(""); }
   function decodeRegions(s) { return Int8Array.from(s.replace(/\s+/g, ""), (ch) => ch.charCodeAt(0) - 65); }
 
   // ---------- exact solver ----------
-  /** Up to `limit` solutions, each an array: solution[row] = column. */
+  /**
+   * Up to `limit` solutions, each an array: solution[row] = column.
+   * Search branches on the open unit (row, column or region) with the fewest free cells, and backs off as soon as
+   * one has none. Placing a Shimeji blocks its row, column, region and 8 neighbours (counted, so undo is exact).
+   * Cells of a unit are tried in ascending index, units tie-break rows → columns → regions: the Kotlin port must match.
+   */
   function solve(n, reg, limit) {
     limit = limit || 2;
-    const sols = [], cols = new Uint8Array(n), regs = new Uint8Array(n), pos = new Int8Array(n);
-    (function rec(r) {
-      if (r === n) { sols.push(Array.from(pos)); return; }
-      for (let c = 0; c < n && sols.length < limit; c++) {
-        if (cols[c] || (r > 0 && Math.abs(pos[r - 1] - c) <= 1)) continue;
-        const g = reg[r * n + c];
-        if (regs[g]) continue;
-        cols[c] = regs[g] = 1; pos[r] = c;
-        rec(r + 1);
-        cols[c] = regs[g] = 0;
+    const N = n * n, U = 3 * n, units = [];
+    for (let u = 0; u < U; u++) units.push([]);
+    for (let i = 0; i < N; i++) { units[(i / n) | 0].push(i); units[n + (i % n)].push(i); units[2 * n + reg[i]].push(i); }
+    const block = [];
+    for (let i = 0; i < N; i++) {
+      const r = (i / n) | 0, c = i % n, list = [];
+      for (let j = 0; j < N; j++) {
+        if (j === i) continue;
+        const rr = (j / n) | 0, cc = j % n;
+        if (rr === r || cc === c || reg[j] === reg[i] || (Math.abs(rr - r) <= 1 && Math.abs(cc - c) <= 1)) list.push(j);
+      }
+      block.push(list);
+    }
+    const blocked = new Int16Array(N), done = new Uint8Array(U), at = new Int16Array(n), sols = [];
+    (function rec(depth) {
+      if (depth === n) { const s = new Array(n); for (let r = 0; r < n; r++) s[r] = at[r] % n; sols.push(s); return; }
+      let best = -1, bestCount = N + 1;
+      for (let u = 0; u < U; u++) {
+        if (done[u]) continue;
+        let k = 0; for (const i of units[u]) if (!blocked[i]) k++;
+        if (k < bestCount) { bestCount = k; best = u; if (!k) return; }
+      }
+      for (const i of units[best]) {
+        if (blocked[i]) continue;
+        const r = (i / n) | 0, cu = n + (i % n), gu = 2 * n + reg[i];
+        done[r] = done[cu] = done[gu] = 1; at[r] = i;
+        for (const j of block[i]) blocked[j]++;
+        rec(depth + 1);
+        for (const j of block[i]) blocked[j]--;
+        done[r] = done[cu] = done[gu] = 0;
+        if (sols.length >= limit) return;
       }
     })(0);
     return sols;
@@ -311,31 +337,45 @@
     return reg;
   }
 
-  function connected(n, reg, g) {
-    const cells = []; for (let i = 0; i < reg.length; i++) if (reg[i] === g) cells.push(i);
-    if (!cells.length) return false;
-    const seen = new Set([cells[0]]), stack = [cells[0]];
+  /** Cells of region g reachable from `from` without leaving g. */
+  function component(n, reg, g, from) {
+    const seen = new Set([from]), stack = [from];
     while (stack.length) { const i = stack.pop(); for (const j of orth(n, i)) if (reg[j] === g && !seen.has(j)) { seen.add(j); stack.push(j); } }
-    return seen.size === cells.length;
+    return seen;
   }
 
-  /** Move border cells between regions until the planted placement is the only solution. */
+  /**
+   * Re-draw borders until the planted placement is the only solution. Each round takes a second solution and moves one
+   * of its cells (not a planted one) to a neighbouring region B, which breaks that solution (B would hold two).
+   * A cell deep inside its region A goes along with the shortest path from it to A's edge, and any piece of A cut off
+   * from A's planted cell goes to B too, so every region stays connected and the planted answer stays valid.
+   */
   function makeUnique(n, reg, pos, rand) {
     const sol = new Set(pos.map((c, r) => r * n + c));
-    for (let it = 0; it < 120; it++) {
+    const seedOf = new Array(n);
+    pos.forEach((c, r) => { seedOf[reg[r * n + c]] = r * n + c; });
+    for (let it = 0; it < 300; it++) {
       const alt = solve(n, reg, 2).find((s) => s.some((c, r) => c !== pos[r]));
       if (!alt) return true;
       const cands = shuffle(alt.map((c, r) => r * n + c).filter((i) => !sol.has(i)), rand);
       let moved = false;
       for (const i of cands) {
         const A = reg[i];
-        const others = shuffle([...new Set(orth(n, i).map((j) => reg[j]).filter((g) => g !== A))], rand);
-        for (const B of others) {
-          reg[i] = B;
-          if (connected(n, reg, A)) { moved = true; break; }
-          reg[i] = A;
+        // breadth-first inside A (never through A's planted cell) to the nearest cell that touches another region
+        const prev = new Map([[i, -1]]), queue = [i];
+        let end = -1, B = -1;
+        for (let h = 0; h < queue.length; h++) {
+          const x = queue[h];
+          const out = shuffle(orth(n, x).filter((j) => reg[j] !== A), rand);
+          if (out.length) { end = x; B = reg[out[0]]; break; }
+          for (const j of shuffle(orth(n, x), rand)) if (reg[j] === A && j !== seedOf[A] && !prev.has(j)) { prev.set(j, x); queue.push(j); }
         }
-        if (moved) break;
+        if (end < 0) continue;
+        for (let x = end; x >= 0; x = prev.get(x)) reg[x] = B;
+        const keep = component(n, reg, A, seedOf[A]);
+        for (let j = 0; j < reg.length; j++) if (reg[j] === A && !keep.has(j)) reg[j] = B;
+        moved = true;
+        break;
       }
       if (!moved) return false;
     }
@@ -356,13 +396,17 @@
     opts = opts || {};
     const seed = opts.seed >>> 0 || ((Math.random() * 2 ** 32) >>> 0);
     const minL = opts.minLevel || 1, maxL = opts.maxLevel || 5, rand = rng(seed);
+    const cap = opts.maxRegion || Math.ceil(n * n * 0.3), maxBig = Math.ceil(n * n * 0.36);
     let best = null, bestDist = Infinity;
     for (let a = 0; a < (opts.attempts || 400); a++) {
       const pos = randomPlacement(n, rand);
       // harder targets → more even, blobby regions; easy → a few tiny regions
       const skew = minL >= 4 ? 0.2 : minL >= 3 ? 0.8 : 2;
-      let reg = growRegions(n, pos, rand, skew, opts.maxRegion || Math.ceil(n * n * 0.3));
+      let reg = growRegions(n, pos, rand, skew, cap);
       if (!makeUnique(n, reg, pos, rand)) continue;
+      // moving paths can fatten a region: a huge region makes a dull board
+      const size = new Array(n).fill(0); for (const g of reg) size[g]++;
+      if (Math.max(...size) > maxBig) continue;
       const r = rate(n, reg);
       if (!r.solved) continue;
       const dist = r.level < minL ? minL - r.level : r.level > maxL ? r.level - maxL : 0;

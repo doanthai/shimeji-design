@@ -10,10 +10,14 @@
  * theme, a star arpeggiator, deep sub, risers and falling stars. Lydian contains the pentatonic, so SFX stay in tune.
  *
  *   node tools/make-audio.js                 → audio/*.mp3 + audio/manifest.json (web prototype)
- *   node tools/make-audio.js --wav <dir>     → also 16-bit WAV masters (for the Android encode)
+ *   node tools/make-audio.js --wav <dir>     → also 16-bit WAV masters
+ *   node tools/make-audio.js --android ../../../hideseek/src/main/assets/hideseek/audio
+ *                                            → also Ogg Vorbis for the Android module (hs_*.ogg)
  *
  * Needs ffmpeg with libmp3lame. Music loops are rendered as one exact period (the echo/reverb tail is folded
  * back onto the start); the MP3 adds a little pre/post roll and manifest.json gives loopStart/loopEnd in seconds.
+ * The Android music .ogg is that exact period with nothing around it, so it can loop back to back: Vorbis has no
+ * encoder delay, and the end padding is trimmed by the last page's granule position (set here to the exact length).
  */
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os");
@@ -420,16 +424,36 @@ function wav(tr, file) {
   fs.writeFileSync(file, buf);
 }
 const mp3 = (src, dst, kbps) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", src, "-c:a", "libmp3lame", "-b:a", `${kbps}k`, dst]);
+// libvorbis when this ffmpeg has it, else ffmpeg's own Vorbis encoder (about 128k MP3 quality at -q:a 6).
+const VORBIS = /\blibvorbis\b/.test(execFileSync("ffmpeg", ["-hide_banner", "-encoders"]).toString()) ? ["libvorbis"] : ["vorbis", "-strict", "-2"];
+const CRC = Array.from({ length: 256 }, (_, i) => { let r = i << 24; for (let k = 0; k < 8; k++) r = r & 0x80000000 ? (r << 1) ^ 0x04c11db7 : r << 1; return r >>> 0; });
+function ogg(src, dst, q, samples) {
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", src, "-c:a", ...VORBIS, "-q:a", `${q}`, "-map_metadata", "-1", dst]);
+  // The encoder rounds the length up to a whole block; the last page's granule position says how many samples are
+  // real, so point it at the exact length (then the loop seam is sample-exact) and re-sign the page.
+  const b = fs.readFileSync(dst); let at = 0, last = -1;
+  while (at + 27 <= b.length && b.toString("latin1", at, at + 4) === "OggS") {
+    const segs = b[at + 26]; let len = 27 + segs; for (let k = 0; k < segs; k++) len += b[at + 27 + k];
+    last = at; at += len;
+  }
+  if (last < 0 || b.readBigInt64LE(last + 6) <= BigInt(samples)) return;
+  const segs = b[last + 26]; let len = 27 + segs; for (let k = 0; k < segs; k++) len += b[last + 27 + k];
+  b.writeBigInt64LE(BigInt(samples), last + 6); b.writeUInt32LE(0, last + 22);
+  let crc = 0; for (let k = last; k < last + len; k++) crc = ((crc << 8) ^ CRC[((crc >>> 24) ^ b[k]) & 255]) >>> 0;
+  b.writeUInt32LE(crc, last + 22); fs.writeFileSync(dst, b);
+}
 
-const args = process.argv.slice(2), wavDir = args.includes("--wav") ? path.resolve(args[args.indexOf("--wav") + 1]) : null;
+const args = process.argv.slice(2), opt = (k) => (args.includes(k) ? path.resolve(args[args.indexOf(k) + 1]) : null);
+const wavDir = opt("--wav"), andDir = opt("--android");
 const outDir = path.resolve(__dirname, "..", "audio"), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hs-audio-"));
-fs.mkdirSync(outDir, { recursive: true }); if (wavDir) fs.mkdirSync(wavDir, { recursive: true });
+for (const d of [outDir, wavDir, andDir]) if (d) fs.mkdirSync(d, { recursive: true });
 const manifest = { sampleRate: SR, music: {}, sfx: Object.keys(SFX) };
 
 for (const [name, s] of Object.entries(SFX)) {
   const tr = s.mk().normalize(s.peak).trim(), w = path.join(tmp, name + ".wav");
   wav(tr, w); mp3(w, path.join(outDir, name + ".mp3"), 96);
   if (wavDir) fs.copyFileSync(w, path.join(wavDir, `hs_${name}.wav`));
+  if (andDir) ogg(w, path.join(andDir, `hs_${name}.ogg`), 5, tr.n);
   console.log(`sfx   ${name.padEnd(8)} ${(tr.n / SR).toFixed(2)}s`);
 }
 for (const [name, make] of [["hub", musicHub], ["game", musicGame]]) {
@@ -437,7 +461,10 @@ for (const [name, make] of [["hub", musicHub], ["game", musicGame]]) {
   const pre = Math.round(PRE * SR), post = Math.round(POST * SR), web = new Track((loop.n + pre + post) / SR);
   for (let i = 0; i < web.n; i++) { const j = (i - pre + loop.n * 4) % loop.n; web.L[i] = loop.L[j]; web.R[i] = loop.R[j]; }
   const w = path.join(tmp, name + ".wav"); wav(web, w); mp3(w, path.join(outDir, `music_${name}.mp3`), 128);
-  if (wavDir) wav(loop, path.join(wavDir, `hs_music_${name}.wav`)); // exact period, for gapless Android looping
+  if (wavDir || andDir) { // exact period, for gapless Android looping
+    const lw = path.join(wavDir || tmp, `hs_music_${name}.wav`); wav(loop, lw);
+    if (andDir) ogg(lw, path.join(andDir, `hs_music_${name}.ogg`), 6, loop.n);
+  }
   manifest.music[name] = { file: `music_${name}.mp3`, loopStart: PRE, loopEnd: +(PRE + loop.n / SR).toFixed(6) };
   console.log(`music ${name.padEnd(8)} ${(loop.n / SR).toFixed(2)}s loop (${Date.now() - t0} ms)`);
 }
